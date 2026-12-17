@@ -79,7 +79,7 @@ type app struct {
 	jobs                  map[string]*job
 	slots                 chan struct{}
 	ffmpeg, work          string
-	token, host           string
+	token, host, saved    string
 	windows, everAttached atomic.Int64
 	lastSeen              atomic.Int64
 }
@@ -380,6 +380,8 @@ func (a *app) reply(w http.ResponseWriter, code int, j *job) {
 	w.Write(b)
 }
 
+var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])\s*(\.|$)`)
+
 func outputName(original, format string) string {
 	name := original[strings.LastIndexAny(original, `\/`)+1:]
 	name = strings.Map(func(r rune) rune {
@@ -398,6 +400,9 @@ func outputName(original, format string) string {
 	}
 	if stem == "" {
 		stem = "audio"
+	}
+	if reserved.MatchString(stem) {
+		stem = "_" + stem // Windows treats CON.mp3 as a device, not a file
 	}
 	if strings.EqualFold(ext, format) {
 		stem += "-converted"
@@ -487,17 +492,30 @@ func (a *app) download(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", time.Time{}, f)
 }
 
-func (a *app) zip(w http.ResponseWriter, r *http.Request) {
-	var list []*job
-	for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
+func (a *app) findAll(w http.ResponseWriter, ids string) (list []*job) {
+	for _, id := range strings.Split(ids, ",") {
 		j := a.find(w, id, true)
 		if j == nil {
-			return
+			return nil
 		}
 		list = append(list, j)
 	}
+	return list
+}
+
+func (a *app) zip(w http.ResponseWriter, r *http.Request) {
+	list := a.findAll(w, r.URL.Query().Get("ids"))
+	if list == nil {
+		return
+	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", disposition("attachment", "converted-audio.zip"))
+	if writeZip(w, list) != nil {
+		panic(http.ErrAbortHandler) // a cut-off download, not a zip that looks complete
+	}
+}
+
+func writeZip(w io.Writer, list []*job) error {
 	z, used := zip.NewWriter(w), map[string]bool{}
 	for _, j := range list {
 		name := j.Name
@@ -505,20 +523,15 @@ func (a *app) zip(w http.ResponseWriter, r *http.Request) {
 			name = fmt.Sprintf("%s (%d).%s", strings.TrimSuffix(j.Name, "."+j.format), n, j.format)
 		}
 		used[strings.ToLower(name)] = true
-		f, err := os.Open(j.output())
-		if err != nil {
-			panic(http.ErrAbortHandler) // a cut-off download, not a zip that looks complete
-		}
 		e, err := z.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store, Modified: time.Now()})
 		if err == nil {
-			_, err = io.Copy(e, f)
+			err = copyFile(e, j.output())
 		}
-		f.Close()
 		if err != nil {
-			panic(http.ErrAbortHandler)
+			return err
 		}
 	}
-	z.Close()
+	return z.Close()
 }
 
 func (a *app) remove(w http.ResponseWriter, r *http.Request) {
@@ -612,6 +625,13 @@ func (a *app) handler() http.Handler {
 	m.HandleFunc("GET /api/jobs/{id}/download", a.download)
 	m.HandleFunc("DELETE /api/jobs/{id}", a.remove)
 	m.HandleFunc("GET /api/alive", a.alive)
+	m.HandleFunc("POST /api/jobs/{id}/save", a.save)
+	m.HandleFunc("POST /api/reveal", a.reveal)
+	m.HandleFunc("POST /api/update", checkUpdate)
+	m.HandleFunc("POST /api/update/open", func(w http.ResponseWriter, r *http.Request) {
+		openBrowser(releasePage)
+		w.WriteHeader(204)
+	})
 	return a.guard(m)
 }
 

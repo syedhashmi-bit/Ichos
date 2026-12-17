@@ -59,4 +59,17 @@ assert z.testzip() is None and z.namelist() == ["söng.mp3", "söng (2).mp3"], z
 assert c.delete("/api/jobs/" + a["id"], headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
 assert c.delete("/api/jobs/" + a["id"]).status_code == 204 and c.get("/api/jobs/" + a["id"]).status_code == 404
 assert c.get(f"/api/jobs/{b['id']}/download?inline=1", headers={"Range": "bytes=0-9"}).status_code == 206
+saved = os.environ["ICHOS_TEST_DOWNLOADS"]  # the same folder the program was started with
+assert c.post("/api/reveal").status_code == 404
+for want in ("söng.mp3", "söng (2).mp3"):
+    assert c.post(f"/api/jobs/{b['id']}/save").json()["name"] == want
+    assert open(f"{saved}/{want}", "rb").read() == c.get(f"/api/jobs/{b['id']}/download").content
+assert c.post("/api/jobs/zip/save", params={"ids": b["id"]}).json()["name"] == "converted-audio.zip"
+assert zipfile.ZipFile(f"{saved}/converted-audio.zip").testzip() is None
+assert c.post("/api/jobs/nope/save").status_code == 404 and c.post("/api/jobs/zip/save?ids=nope").status_code == 404
+assert c.post(f"/api/jobs/{b['id']}/save", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+assert c.post("/api/reveal").status_code == 204
+assert job(src["stereo.wav"], name="CON.wav")["name"] == "_CON.mp3"
+u = c.post("/api/update").json()
+assert u["newer"] is False and u["latest"], u
 print("all ok")

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 const exeSuffix = ".exe"
@@ -35,6 +37,18 @@ func openWindow(link, dir string) {
 
 func openBrowser(link string) {
 	exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "rundll32.exe"), "url.dll,FileProtocolHandler", link).Start()
+}
+
+// downloads asks Windows, since the folder may have been moved (to OneDrive or another drive).
+func downloads() (string, error) {
+	return windows.KnownFolderPath(windows.FOLDERID_Downloads, windows.KF_FLAG_CREATE)
+}
+
+func showFile(path string) {
+	c := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"))
+	// Explorer wants the quotes around the path only. File names can't contain quotes.
+	c.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + path + `"`}
+	c.Start()
 }
 
 func alert(text string) {

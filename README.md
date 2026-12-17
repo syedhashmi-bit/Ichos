@@ -1,7 +1,40 @@
-# Ichos
+<p align="center"><img src="desktop/winres/icon.png" width="96" alt=""></p>
+<h1 align="center">Ichos</h1>
+<p align="center">Convert audio and video to MP3, WAV and more, on your own PC.</p>
+<p align="center"><a href="https://github.com/syedhashmi-bit/Ichos/releases/latest/download/Ichos.exe"><img src="https://img.shields.io/badge/Download_for_Windows-ff4a3d?style=for-the-badge" alt="Download for Windows" height="44"></a></p>
 
-FFmpeg online tool: upload audio or video, pick a format and quality, download the result.
-FastAPI + real FFmpeg, one process, no database. Runs on `127.0.0.1:8091` (`ichos.service`).
+![Ichos with one recording converted for a phone system](docs/ichos.png)
+
+- **Nothing to set up.** FFmpeg is built in. Download it and double-click.
+- **Private.** Files are converted on your PC and never uploaded.
+- **Phone system button.** One click for 8 kHz mono WAV, for voicemail greetings and hold messages.
+- **Six formats:** MP3, M4A, WAV, FLAC, OGG and Opus. It also takes the sound out of videos.
+
+Needs 64-bit Windows 10 or 11. Ichos isn't code-signed, so Windows may say "Windows protected your PC".
+If you trust the download, choose **More info**, then **Run anyway**. Other downloads are on the
+[releases page](https://github.com/syedhashmi-bit/Ichos/releases).
+
+---
+
+# For developers
+
+There are two versions with one design: a Windows app (`desktop/`, Go) and a self-hosted web app (everything else, FastAPI).
+Both run the real FFmpeg.
+
+## Build the Windows app
+
+    python3 desktop/build.py <ffmpeg.exe> <its LICENSE.txt>
+
+This makes `desktop/dist/Ichos.exe`, plus `Ichos-Setup.exe` if NSIS is available. It needs Go and
+[go-winres](https://github.com/tc-hib/go-winres). Use the win64 **LGPL** build of FFmpeg. The page comes from `static/`, so
+rebuild after changing the design. The version number is in `build.py`.
+
+Add `--test` with a Linux FFmpeg to build a program you can run on Linux. Start it with `ICHOS_TEST_DOWNLOADS` set to an
+empty folder, then run `desktop/check_desktop.py <printed link>` with the same setting.
+
+# Web app
+
+One process, no database. Runs on `127.0.0.1:8091` (`ichos.service`).
 
 ## Sign-in
 
@@ -57,13 +90,3 @@ Uploads are deleted as soon as they are converted, results after an hour, and ev
   so a crafted file can't make FFmpeg open other files or URLs.
 - The service runs as a throwaway user that can't see other apps or reach beyond localhost,
   with CPU and memory limits so the rest of the server stays responsive.
-
-## Windows app
-
-`desktop/` builds `desktop/dist/Ichos.exe`: the same page with FFmpeg inside, converting on the user's own PC.
-The page comes from `static/`, so rebuild after changing the design:
-
-    python3 desktop/build.py <ffmpeg.exe> <its LICENSE.txt>
-
-Use the win64 **LGPL** build of FFmpeg. Add `--test` with a Linux ffmpeg to build a program you can run here, and
-check it with `desktop/check_desktop.py <printed link>`. The .exe is not code-signed.
