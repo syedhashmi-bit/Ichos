@@ -90,3 +90,8 @@ Uploads are deleted as soon as they are converted, results after an hour, and ev
   so a crafted file can't make FFmpeg open other files or URLs.
 - The service runs as a throwaway user that can't see other apps or reach beyond localhost,
   with CPU and memory limits so the rest of the server stays responsive.
+
+# Licence
+
+Ichos is under the [MIT licence](LICENSE). The bundled fonts (SIL Open Font License) and FFmpeg in the Windows app (LGPL v3)
+keep their own licences.
