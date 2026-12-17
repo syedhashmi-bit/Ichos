@@ -1,0 +1,53 @@
+[Unit]
+Description=Ichos audio converter
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=ichos
+WorkingDirectory=/var/www/ichos
+Environment=PYTHONDONTWRITEBYTECODE=1
+# One worker on purpose: jobs live in memory.
+ExecStart=/var/www/ichos/venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8091 --no-access-log --timeout-graceful-shutdown 5
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+# Shared host: give way to the other apps.
+Nice=10
+CPUWeight=30
+MemoryHigh=768M
+MemoryMax=1G
+TasksMax=200
+OOMScoreAdjust=500
+OOMPolicy=continue
+
+# Sandbox: sees only its own code and job folder, and no network beyond localhost.
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+TemporaryFileSystem=/var/www:ro
+BindReadOnlyPaths=/var/www/ichos
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

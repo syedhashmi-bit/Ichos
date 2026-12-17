@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+.pytest_cache/
+.env
+desktop/build/
+desktop/dist/
+.env.*
+!.env.example
+*.key
+*.pem
+*.exe
+*.syso

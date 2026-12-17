@@ -1,0 +1,51 @@
+[Unit]
+Description=Ichos sign-in (Google)
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=ichos-auth
+StateDirectoryMode=0700
+WorkingDirectory=/var/www/ichos
+# Google client ID, secret and allowed emails; written by deploy/setup-google.py. Read by systemd as root.
+EnvironmentFile=-/var/www/ichos/.env
+Environment=ICHOS_PUBLIC_URL=https://ichos.example.com
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/var/www/ichos/venv/bin/python -m uvicorn auth:app --host 127.0.0.1 --port 8092 --no-access-log --timeout-graceful-shutdown 5
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+# Shared host: give way to the other apps.
+MemoryHigh=192M
+MemoryMax=256M
+TasksMax=60
+OOMScoreAdjust=500
+
+# Sandbox. Unlike the converter, this one may reach the internet (Google).
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+TemporaryFileSystem=/var/www:ro
+BindReadOnlyPaths=/var/www/ichos
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

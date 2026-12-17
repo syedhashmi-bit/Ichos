@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#c7b5ff">
+<title>Ichos · FFmpeg online tool</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff4a3d'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%231a1446'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ff4a3d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--lilac:#c7b5ff;--shade:#9a83ea;--ink:#1a1446;--soft:#544c82;--red:#ff4a3d;--bad:#b3171c;--hand:700 34px/1.1 Caveat,"Segoe Print",cursive}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--lilac);color:var(--ink);font:16px/1.45 Rubik,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,p,ol{margin:0;padding:0}
+h2{font-size:24px;line-height:1.1;letter-spacing:-.02em}
+button,.btn{font:600 16px Rubik,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{background:#efeaff}
+.dark{background:var(--ink);color:#fff}.dark:hover{background:#352b7a}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.sr:focus-visible+label,.tick:has(input:focus-visible){outline:3px solid #5a2bd0;outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+header,main{max-width:1280px;margin:auto;padding-inline:max(5vw,16px)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-block:18px;min-height:80px}
+header strong{font-size:34px;line-height:1;letter-spacing:-.03em}
+#user{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}#who{overflow-wrap:anywhere}
+#out{border:0;background:none;padding:0;text-decoration:underline}
+main{padding-block:10px 52px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) 74px minmax(0,1.47fr);background:#fff;border-radius:6px;overflow:hidden;box-shadow:14px 14px 0 var(--shade)}
+.cover{background:var(--red);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:clamp(20px,2.6vw,34px)}
+.cover h1{font-size:clamp(40px,4.6vw,60px);line-height:.98;letter-spacing:-.04em}
+.cover p{margin:14px 0 20px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cover .row>*{min-height:54px;font-size:18px;padding:0 24px}.cover #sample{background:none}.cover #sample:hover{background:#ff7a70}
+.cover svg{display:block;overflow:visible;height:auto;margin:40px calc(-1*clamp(20px,2.6vw,34px)) calc(-1*clamp(20px,2.6vw,34px));width:calc(100% + 2*clamp(20px,2.6vw,34px))}
+.reel{transform-box:fill-box;transform-origin:center;animation:turn 4s linear infinite paused}.busy .reel{animation-play-state:running}
+@keyframes turn{to{transform:rotate(360deg)}}
+.over .cover{outline:6px dashed var(--ink);outline-offset:-14px}
+.spine{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px 0;font:700 38px/1 Caveat,"Segoe Print",cursive}
+.spine span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.notes{padding:clamp(20px,2.6vw,34px);display:flex;flex-direction:column;gap:24px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px}.bar h2{flex:1}
+#list{list-style:none;margin-top:6px}
+#list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:10px 0;min-height:76px;position:relative;border-bottom:2px solid var(--lilac)}
+#list li>div:first-child{flex:1 1 210px}
+.fn{font:var(--hand);overflow-wrap:anywhere}
+.fm{font-size:15px;color:var(--soft);overflow-wrap:anywhere}.fm.e{color:var(--bad);font-weight:500}
+.prog{position:absolute;left:0;right:0;bottom:-4px;height:6px;border-radius:3px;background:var(--lilac);overflow:hidden}
+.prog b{display:block;height:100%;background:var(--red);width:0;transition:width .2s}.prog.up b{background:var(--shade)}
+.prog.wait b{width:30%;animation:slide 1.2s infinite ease-in-out alternate}
+@keyframes slide{from{margin-left:0}to{margin-left:70%}}
+.x{width:44px;padding:0;font-size:22px;line-height:1}
+#empty{border-block:2px solid var(--lilac);padding:22px 0;margin-top:12px;color:var(--soft);font-size:17px}
+#toast{font-weight:500}#toast:empty{display:none}
+#opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px}
+.wide{grid-column:1/-1}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 4px;font-weight:700;font-size:18px}
+fieldset:disabled{opacity:.5}
+.tick{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.tick input{appearance:none;flex:none;margin:0;width:24px;height:24px;border:2.5px solid var(--ink);border-radius:4px;background:#fff;box-shadow:inset 0 0 0 3px #fff;cursor:inherit;outline:0}
+.tick input:checked{background:var(--red)}
+.tick b{font-size:18px;font-weight:600}.tick span span{color:var(--soft)}
+#brs{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:0 8px}legend small{font-size:15px;font-weight:400;color:var(--soft)}
+.note{font-size:15px;color:var(--soft)}
+#go{min-height:64px;font-size:22px;font-weight:700;background:var(--red);border:0}#go:hover:enabled{background:#ff6b60}
+#cmd{margin-top:44px;font-size:17px}
+#cmd summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:8px 0;width:fit-content}
+#cmd pre{margin:6px 0 12px;background:var(--ink);color:#fff;border-radius:6px;padding:16px 18px;font:15px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1020px){
+.card{grid-template-columns:minmax(0,1fr);box-shadow:8px 8px 0 var(--shade)}
+.cover svg{max-width:520px;margin-left:auto;margin-top:24px}
+.spine{padding:14px 20px;font-size:30px}.spine span{writing-mode:horizontal-tb;transform:none;white-space:normal}}
+@media(max-width:560px){.cover .row>*{padding:0 16px;font-size:17px}#sets button{padding:0 11px;font-size:15px}#opts{grid-template-columns:repeat(2,minmax(0,1fr))}.tick span span{display:block;font-size:14px;line-height:1.2}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-max-mb="{{MAX_MB}}" data-max-files="{{MAX_FILES}}">
+<header>
+  <strong>Ichos</strong>
+  <div id="user" hidden><span id="who"></span><button id="out" type="button">Sign out</button></div>
+</header>
+<main>
+<div class="card">
+<section class="cover" aria-label="Add files">
+  <div>
+    <h1>Drop your recordings here</h1>
+    <p>Audio or video. Up to {{MAX_FILES}} files at a time, {{MAX_MB}} MB each.</p>
+    <div class="row">
+      <input id="pick" class="sr" type="file" multiple accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac,.wma,.aiff,.mp4,.mov,.mkv,.webm">
+      <label class="btn dark" for="pick">Choose files</label>
+      <button id="sample" type="button">Try a sample</button>
+    </div>
+  </div>
+  <svg viewBox="0 0 440 330" aria-hidden="true"><defs><g id="r"><circle r="36" fill="#fff" stroke="#1a1446" stroke-width="3"/><g fill="#1a1446"><rect x="-4" y="-34" width="8" height="14"/><rect x="-4" y="-34" width="8" height="14" transform="rotate(60)"/><rect x="-4" y="-34" width="8" height="14" transform="rotate(120)"/><rect x="-4" y="-34" width="8" height="14" transform="rotate(180)"/><rect x="-4" y="-34" width="8" height="14" transform="rotate(240)"/><rect x="-4" y="-34" width="8" height="14" transform="rotate(300)"/></g><circle r="15" fill="#ff4a3d"/></g></defs>
+  <path d="M-10 300C60 330 120 322 150 300L330 60" fill="none" stroke="#1a1446" stroke-width="7"/><circle cx="118" cy="214" r="108" fill="#1a1446"/><circle cx="118" cy="214" r="76" fill="#c7b5ff"/><g transform="translate(118 214) scale(1.45)"><g class="reel"><use href="#r"/></g></g><circle cx="352" cy="130" r="150" fill="#1a1446"/><circle cx="352" cy="130" r="118" fill="#ffd23f"/><circle cx="352" cy="130" r="88" fill="#1a1446"/><g transform="translate(352 130) scale(1.7)"><g class="reel"><use href="#r"/></g></g></svg>
+</section>
+<div class="spine" aria-hidden="true"><span id="spine"></span></div>
+<div class="notes">
+  <section aria-label="Files">
+    <div class="bar"><h2>Side A</h2><button id="all" type="button" hidden>Save all as .zip</button><button id="clr" type="button" hidden>Clear</button></div>
+    <ol id="list"></ol>
+    <p id="empty">Nothing on this side yet. Add a file, or try the sample.</p>
+  </section>
+  <section id="opts" aria-label="Settings">
+    <div class="wide row" role="group" aria-label="Quick settings" id="sets"></div>
+    <fieldset><legend>Format</legend><div id="fmts"></div></fieldset>
+    <fieldset id="rates"><legend>Sample rate</legend><div id="srs"></div></fieldset>
+    <div>
+      <fieldset><legend>Channels</legend><div id="chs"></div></fieldset>
+    </div>
+    <fieldset class="wide" id="qual"><legend>Quality <small>in kbps; 192 is a good default</small></legend><div id="brs"></div></fieldset>
+  </section>
+  <button id="go" type="button" disabled>Convert</button>
+  <p id="toast" role="status"></p>
+  <p class="note">Files are converted on the server and deleted within about an hour.</p>
+</div>
+</div>
+<details id="cmd">
+  <summary>Run it on your own PC instead</summary>
+  <p>For files too big to upload. Paste this into a terminal in the file's folder; it needs FFmpeg installed.</p>
+  <pre id="cmdt"></pre>
+  <div class="row"><button id="copy" type="button">Copy</button><span id="copyn" role="status"></span></div>
+</details>
+</main>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
