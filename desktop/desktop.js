@@ -11,10 +11,11 @@ async function post(url) {
 addEventListener('ichos-save', async e => {
   const [path, query] = e.detail.split('?');
   el('saved').hidden = false;
-  el('savedt').textContent = 'Saving…';
+  el('savedt').textContent = 'Choose where to save it…';
   el('reveal').hidden = true;
   try {
     const s = await post(path.replace(/\/download$/, '').concat('/save', query ? '?' + query : ''));
+    if (s.cancelled) { el('saved').hidden = true; return; }
     el('toast').textContent = '';
     el('savedt').textContent = `Saved ${s.name} in ${s.folder}.`;
     el('reveal').hidden = false;

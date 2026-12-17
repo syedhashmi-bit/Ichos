@@ -70,6 +70,22 @@ assert c.post("/api/jobs/nope/save").status_code == 404 and c.post("/api/jobs/zi
 assert c.post(f"/api/jobs/{b['id']}/save", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
 assert c.post("/api/reveal").status_code == 204
 assert job(src["stereo.wav"], name="CON.wav")["name"] == "_CON.mp3"
+def answer(path):  # what the user picks in the save window
+    open(f"{saved}/.answer", "w").write(path)
+    return c.post(f"/api/jobs/{b['id']}/save")
+
+
+whole = c.get(f"/api/jobs/{b['id']}/download").content
+os.makedirs(f"{saved}/other")
+assert answer("").json() == {"cancelled": True}
+assert answer(f"{saved}/other/renamed.mp3").json() == {"name": "renamed.mp3", "folder": "other"}
+open(f"{saved}/other/old.mp3", "w").write("old")
+assert answer(f"{saved}/other/old.mp3").status_code == 200 and open(f"{saved}/other/old.mp3", "rb").read() == whole  # replaced
+assert answer(f"{saved}/other/plain").json()["name"] == "plain.mp3"
+assert answer(f"{saved}/other/plain").json()["name"] == "plain (2).mp3"  # never replaced without asking
+assert answer(f"{saved}/missing/x.mp3").status_code == 500
+assert sorted(os.listdir(f"{saved}/other")) == ["old.mp3", "plain (2).mp3", "plain.mp3", "renamed.mp3"]
+os.remove(f"{saved}/.answer")
 u = c.post("/api/update").json()
 assert u["newer"] is False and u["latest"], u
 print("all ok")

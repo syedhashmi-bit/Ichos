@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 HERE = Path(__file__).resolve().parent
 WEB, STATIC = HERE / "build/web", HERE.parent / "static"
 ffmpeg, licence, test = Path(sys.argv[1]), Path(sys.argv[2]), "--test" in sys.argv

@@ -80,6 +80,7 @@ type app struct {
 	slots                 chan struct{}
 	ffmpeg, work          string
 	token, host, saved    string
+	asking                sync.Mutex // held while the save window is open
 	windows, everAttached atomic.Int64
 	lastSeen              atomic.Int64
 }

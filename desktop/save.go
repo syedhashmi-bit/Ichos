@@ -1,4 +1,4 @@
-// Saving to Downloads, showing the saved file, and the update check (only when asked).
+// Saving, showing the saved file, and the update check (only when asked).
 package main
 
 import (
@@ -22,17 +22,51 @@ const (
 	releasePage = "https://github.com/syedhashmi-bit/Ichos/releases/latest"
 )
 
-// createNew never overwrites: "a.mp3", then "a (2).mp3" and so on.
-func createNew(dir, name string) (*os.File, error) {
-	ext := filepath.Ext(name)
-	stem := strings.TrimSuffix(name, ext)
+// free returns path, or "a (2).mp3" and so on if it is taken.
+func free(path string) string {
+	ext := filepath.Ext(path)
+	stem := strings.TrimSuffix(path, ext)
 	for n := 2; ; n++ {
-		f, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-		if !errors.Is(err, os.ErrExist) || n > 999 {
-			return f, err
+		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) || n > 999 {
+			return path
 		}
-		name = fmt.Sprintf("%s (%d)%s", stem, n, ext)
+		path = fmt.Sprintf("%s (%d)%s", stem, n, ext)
 	}
+}
+
+// choose asks where to save. If the window can't be shown, it picks a free name in Downloads.
+func choose(name, ext string) (string, error) {
+	dir, err := downloads()
+	if err != nil {
+		return "", err
+	}
+	path, err := askPath(dir, filepath.Base(free(filepath.Join(dir, name))), ext)
+	if err != nil {
+		return free(filepath.Join(dir, name)), nil
+	}
+	if path != "" && !strings.EqualFold(filepath.Ext(path), "."+ext) {
+		path = free(path + "." + ext) // Windows hasn't asked about replacing this one
+	}
+	return path, nil
+}
+
+// write fills a temporary file first, so a failed save never damages a file being replaced.
+func write(path string, fill func(io.Writer) error) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "ichos-*.tmp")
+	if err != nil {
+		return err
+	}
+	err = fill(f)
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), path)
+	}
+	if err != nil {
+		os.Remove(f.Name()) // ours: CreateTemp made it
+	}
+	return err
 }
 
 func (a *app) save(w http.ResponseWriter, r *http.Request) {
@@ -49,37 +83,37 @@ func (a *app) save(w http.ResponseWriter, r *http.Request) {
 		}
 		list, name = []*job{j}, j.Name
 	}
-	path, err := func() (string, error) {
-		dir, err := downloads()
-		if err != nil {
-			return "", err
-		}
-		f, err := createNew(dir, name)
-		if err != nil {
-			return "", err
-		}
-		if isZip {
-			err = writeZip(f, list)
-		} else {
-			err = copyFile(f, list[0].output())
-		}
-		if e := f.Close(); err == nil {
-			err = e
-		}
-		if err != nil {
-			os.Remove(f.Name()) // ours: createNew made it
-		}
-		return f.Name(), err
-	}()
+	if !a.asking.TryLock() {
+		fail(w, 409, "A save window is already open.")
+		return
+	}
+	defer a.asking.Unlock()
+	path, err := choose(name, strings.TrimPrefix(filepath.Ext(name), "."))
+	w.Header().Set("Content-Type", "application/json")
+	if err == nil && path == "" {
+		io.WriteString(w, `{"cancelled":true}`)
+		return
+	}
+	if err == nil {
+		err = write(path, func(f io.Writer) error {
+			if isZip {
+				return writeZip(f, list)
+			}
+			return copyFile(f, list[0].output())
+		})
+	}
 	if err != nil {
-		fail(w, 500, "Couldn't save to your Downloads folder. The disk may be full, or the folder may be protected.")
+		fail(w, 500, "Couldn't save there. The folder may be protected, the disk may be full, or the file may be open in another program.")
 		return
 	}
 	a.mu.Lock()
 	a.saved = path
 	a.mu.Unlock()
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"name": filepath.Base(path), "folder": filepath.Base(filepath.Dir(path))})
+	folder := filepath.Dir(path)
+	if b := filepath.Base(folder); b != string(filepath.Separator) {
+		folder = b // "Downloads", but "D:\\" for the top of a drive
+	}
+	json.NewEncoder(w).Encode(map[string]string{"name": filepath.Base(path), "folder": folder})
 }
 
 func copyFile(to io.Writer, from string) error {
