@@ -65,9 +65,15 @@ fieldset:disabled{opacity:.5}
 #brs{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:0 8px}legend small{font-size:15px;font-weight:400;color:var(--soft)}
 .note{font-size:15px;color:var(--soft)}
 #go{min-height:64px;font-size:22px;font-weight:700;background:var(--red);border:0}#go:hover:enabled{background:#ff6b60}
-#cmd{margin-top:44px;font-size:17px}
+#big{margin-top:44px;font-size:17px;display:flex;flex-direction:column;gap:12px}
+#big[hidden],#app[hidden]{display:none}
+.app{display:flex;align-items:center;gap:20px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:20px 24px}
+.app svg{width:56px;flex:none}.app>div{flex:1}.app h2{font-size:21px;margin:0 0 4px}.app p{margin:0;color:var(--soft)}.app .btn{white-space:nowrap}
+#cmd>p{margin:6px 0 12px;max-width:72ch}#cmd [aria-pressed=true]{background:var(--ink);color:#fff}#cmdh{color:var(--soft);font-size:15px}
+@media(max-width:700px){#big{display:none}}
+#cmd{font-size:17px}
 #cmd summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:8px 0;width:fit-content}
-#cmd pre{margin:6px 0 12px;background:var(--ink);color:#fff;border-radius:6px;padding:16px 18px;font:15px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#cmd pre{margin:0 0 12px;background:var(--ink);color:#fff;border-radius:6px;padding:16px 18px;font:15px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:1020px){
 .card{grid-template-columns:minmax(0,1fr);box-shadow:8px 8px 0 var(--shade)}
 .cover svg{max-width:520px;margin-left:auto;margin-top:24px}
@@ -117,12 +123,24 @@ fieldset:disabled{opacity:.5}
   <p class="note">Files are converted on the server and deleted within about an hour.</p>
 </div>
 </div>
-<details id="cmd">
-  <summary>Run it on your own PC instead</summary>
-  <p>For files too big to upload. Paste this into a terminal in the file's folder; it needs FFmpeg installed.</p>
-  <pre id="cmdt"></pre>
-  <div class="row"><button id="copy" type="button">Copy</button><span id="copyn" role="status"></span></div>
-</details>
+<section id="big" aria-labelledby="bigh">
+  <div class="app" id="app">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#ff4a3d"/><circle cx="32" cy="32" r="26" fill="#1a1446"/><circle cx="32" cy="32" r="21" fill="#ffd23f"/><circle cx="32" cy="32" r="16" fill="#1a1446"/><circle cx="32" cy="32" r="13" fill="#fff"/><circle cx="32" cy="32" r="5.5" fill="#ff4a3d"/></svg>
+    <div>
+      <h2 id="bigh">Big files? Use the Windows app</h2>
+      <p>The same settings, files up to 2 GB, and nothing is uploaded: it converts on your PC. FFmpeg is built in.</p>
+    </div>
+    <a class="btn dark" id="dl" href="https://github.com/syedhashmi-bit/Ichos/releases/latest/download/Ichos.exe">Download for Windows</a>
+  </div>
+  <details id="cmd">
+    <summary>Or use FFmpeg yourself</summary>
+    <p>Needs <a href="https://ffmpeg.org/download.html">FFmpeg</a> installed. In File Explorer, open the folder with your recordings, type <b>powershell</b> in the address bar and press Enter. Then paste the command and press Enter.</p>
+    <div class="row" role="group" aria-label="Command for"><button type="button" id="one" aria-pressed="true">One file</button><button type="button" id="many" aria-pressed="false">Whole folder</button></div>
+    <p id="cmdh"></p>
+    <pre id="cmdt"></pre>
+    <div class="row"><button id="copy" type="button">Copy</button><span id="copyn" role="status"></span></div>
+  </details>
+</section>
 </main>
 <script type="module" src="/static/app.js"></script>
 </body>

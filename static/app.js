@@ -43,14 +43,22 @@ const outName = n => {
   const m = n.match(/^(.+)\.([^.]+)$/) || [, n, ''];
   return m[1] + (m[2].toLowerCase() === S.fmt ? '-converted' : '') + '.' + S.fmt;
 };
-function command(name) {
-  const a = ['ffmpeg', '-i', `"${name}"`];
-  a.push('-vn', '-c:a', F[S.fmt].c);
+// PowerShell, the terminal Windows opens; single quotes keep $ and ` in names literal.
+const ps = s => `'${s.replaceAll("'", "''")}'`;
+const EXTS = '*.mp3,*.wav,*.m4a,*.flac,*.ogg,*.opus,*.aac,*.wma,*.aiff,*.amr,*.mp4,*.mov,*.mkv,*.webm';
+let many = false;
+function settings() {
+  const a = ['-vn', '-c:a', F[S.fmt].c];
   if (F[S.fmt].br) a.push('-b:a', S.br + 'k');
   if (S.fmt === 'opus') a.push('-ar', '48000'); else if (S.sr) a.push('-ar', S.sr);
   if (S.ch) a.push('-ac', S.ch);
-  return [...a, `"${outName(name)}"`].join(' ');
+  return a.join(' ');
 }
+function command(name) {
+  if (many) return `New-Item -ItemType Directory -Force converted | Out-Null; Get-ChildItem * -File -Include ${EXTS} | ForEach-Object { ffmpeg -hide_banner -loglevel error -n -i $_.FullName ${settings()} "converted\\$($_.BaseName).${S.fmt}" }`;
+  return `ffmpeg -i ${ps(name)} ${settings()} ${ps(outName(name))}`;
+}
+const BIG = ` <a href="${document.getElementById('dl').href}">Get the Windows app</a> to convert it on your PC.`;
 const size = b => b < 1e6 ? Math.max(1, b / 1e3).toFixed(0) + ' KB' : (b / 1e6).toFixed(b < 1e8 ? 1 : 0) + ' MB';
 
 // ---------- file list ----------
@@ -61,7 +69,7 @@ audio.onended = () => { playing = null; render(); };
 const active = r => ['waiting', 'uploading', 'queued', 'converting'].includes(r.status);
 
 function meta(r, stale) {
-  if (r.status === 'error') return `<span class="fm e">${esc(r.err)}</span>`;
+  if (r.status === 'error') return `<span class="fm e">${esc(r.err)}${r.big ? BIG : ''}</span>`;
   if (r.status === 'done') return `<span class="fm">${esc(r.job.name)} · ${size(r.file.size)} → ${size(r.job.size)}${stale ? ' · settings changed' : ''}${r.job.note ? '<br>' + esc(r.job.note) : ''}</span>`;
   const pct = r.pct == null ? '' : ` ${Math.round(r.pct)}%`;
   return `<span class="fm" id="m${r.id}">${{ready: size(r.file.size) + ' · ready', waiting: 'Waiting…', uploading: 'Uploading…' + pct,
@@ -84,6 +92,8 @@ function render() {
   $('all').hidden = rows.filter(r => r.status === 'done').length < 2;
   $('clr').hidden = !rows.length;
   $('cmdt').textContent = command(rows[0]?.file.name || 'input.wav');
+  $('cmdh').textContent = many ? `Converts every audio and video file in the folder into a new folder called converted. Existing files there are kept.`
+    : rows[0] ? `For ${rows[0].file.name}, with your settings. Change the name if needed.` : 'With your settings. Change input.wav to your file\'s name.';
   const opus = S.fmt === 'opus';
   $('qual').hidden = !F[S.fmt].br;
   $('rates').disabled = opus;
@@ -108,7 +118,7 @@ function add(files) {
   for (const file of [...files].slice(0, room)) {
     const r = {id: ++nid, file, status: 'ready', pct: 0, key: null};
     if (!file.size) Object.assign(r, {status: 'error', err: 'That file is empty.'});
-    else if (file.size > MAX_MB * 1048576) Object.assign(r, {status: 'error', err: `Too big: the limit is ${MAX_MB} MB. Use the FFmpeg command on this page instead.`});
+    else if (file.size > MAX_MB * 1048576) Object.assign(r, {status: 'error', err: `Too big to upload: the limit is ${MAX_MB} MB.`, big: true});
     r.fixed = r.status === 'error';  // converting again can't help
     rows.push(r);
   }
@@ -260,6 +270,10 @@ $('list').addEventListener('click', async e => {
   else if (b.dataset.a === 'play') play(r);
   else if (await alive([r])) go(`/api/jobs/${r.job.id}/download`);
 });
+for (const [id, on] of [['one', false], ['many', true]]) $(id).addEventListener('click', () => {
+  many = on; $('one').setAttribute('aria-pressed', !on); $('many').setAttribute('aria-pressed', on); render();
+});
+if (!/Windows/.test(navigator.userAgent)) $('app').hidden = true;  // the app is Windows only
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('cmdt').textContent); $('copyn').textContent = 'Copied.'; }
   catch { $('copyn').textContent = 'Select the text and copy it.'; }
